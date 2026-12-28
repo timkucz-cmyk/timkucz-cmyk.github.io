@@ -8,21 +8,22 @@ const pfad = (...t) => path.join(__dirname, ...t);
 const esc = s => String(s).replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[z]));
 
 function inhalt() {
-  const gruppen = JSON.parse(fs.readFileSync(pfad('quelle', 'tools.json'), 'utf8'));
+  const tools = JSON.parse(fs.readFileSync(pfad('quelle', 'tools.json'), 'utf8'));
   const icons = JSON.parse(fs.readFileSync(pfad('quelle', 'icons.json'), 'utf8'));
-  let nr = 0;
   const kachel = t => {
     if (!icons[t.icon]) throw new Error('Icon fehlt: ' + t.name);
-    const id = 'info' + (++nr);
-    const titel = t.inaktiv ? esc(t.name) : `<a href="${esc(t.url)}" target="_blank" rel="noopener" aria-describedby="${id}">${esc(t.name)}</a>`;
-    return `<article class="tool${t.inaktiv ? ' inaktiv' : ''}"><div class="oben"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[t.icon]}</svg></span>
+    const titel = t.inaktiv ? esc(t.name) : `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>`;
+    const farbe = t.farbe ? ` style="--farbe:${esc(t.farbe)}"` : '';
+    return `<article class="tool${t.inaktiv ? ' inaktiv' : ''}" data-id="${esc(t.id)}"${t.favorit ? ' data-favorit' : ''}${farbe}><div class="oben"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[t.icon]}</svg></span>
 <div class="name"><h3>${titel}</h3><div class="fach">${esc(t.fach)}</div></div>
-<button class="info" type="button" aria-expanded="false" aria-controls="${id}" aria-label="Erklärung zu ${esc(t.name)}">i</button></div>
-${t.kopieren ? `<button class="kopieren" type="button" data-url="${esc(t.url)}">Link für die Klasse kopieren</button>` : ''}<p class="text" id="${id}">${esc(t.text)}</p></article>`;
+<div class="knoepfe">${t.inaktiv ? '' : `<button class="stern" type="button" aria-pressed="false" aria-label="${esc(t.name)} als Favorit" title="Favorit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17.1 6.6 20l1.1-6.1L3.2 9.6l6.1-.8z"/></svg></button>`}</div></div></article>`;
   };
   return `<header class="kopf"><div class="wrap"><h1>Digitale Werkzeuge für den Unterricht</h1><p>Sammlung für das Kollegium am LMG Uetersen</p></div></header>
-<main class="wrap">${gruppen.map(g => `<section><h2>${esc(g.gruppe)}</h2>${g.text ? `<p>${esc(g.text)}</p>` : ''}
-<div class="kacheln">${g.tools.map(kachel).join('\n')}</div></section>`).join('\n')}
+<main class="wrap"><section><h2>Favoriten</h2>
+<p id="keine-favoriten" hidden>Noch keine Favoriten. Unten bei einem Werkzeug auf den Stern klicken.</p>
+<div class="kacheln" id="favoriten"></div></section>
+<details id="weitere"><summary>Weitere Werkzeuge <span id="anzahl"></span></summary>
+<div class="kacheln">${tools.map(kachel).join('\n')}</div></details>
 <div class="fuss"><button id="abmelden" type="button">Auf diesem Gerät abmelden</button></div></main>`;
 }
 
